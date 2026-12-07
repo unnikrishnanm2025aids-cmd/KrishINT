@@ -175,3 +175,13 @@ export async function deleteTaskAttachment(taskId, attachmentId) {
   )
   return mapTask(result.data)
 }
+
+export async function summarizeTask(taskId) {
+  const result = await request(`/tasks/${encodeURIComponent(taskId)}/summary`, {
+    method: 'POST',
+  })
+  if (typeof result.data?.summary !== 'string' || !result.data.summary.trim()) {
+    throw new Error('The task summary API returned data in an unexpected format.')
+  }
+  return result.data.summary
+}

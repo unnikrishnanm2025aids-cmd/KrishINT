@@ -71,6 +71,8 @@ configured external JSON API.
 | `pulseworks-backend/.env` | `CLOUDINARY_API_SECRET` | Cloudinary server-side API secret |
 | `pulseworks-backend/.env` | `JWT_SECRET` | HMAC key for signed sessions (at least 32 bytes) |
 | `pulseworks-backend/.env` | `ADMIN_BOOTSTRAP_SECRET` | One-time secret used to create the initial administrator (at least 32 bytes) |
+| `pulseworks-backend/.env` | `OPENAI_API_KEY` | Server-side key used by the task summary proxy |
+| `pulseworks-backend/.env` | `OPENAI_MODEL` | OpenAI chat model used for task summaries (default `gpt-4o-mini`) |
 
 Both `.env` files are ignored by Git. Vite embeds `VITE_` variables in frontend
 code, so never put credentials or API secrets in them.
@@ -103,12 +105,19 @@ visible only to administrators.
 | GET | `/api/tasks/:id` | Get one |
 | PUT | `/api/tasks/:id` | Update allowed fields |
 | DELETE | `/api/tasks/:id` | Delete |
+| POST | `/api/tasks/:id/summary` | Generate an AI summary for an accessible task (10 requests per user per minute) |
 
 Task fields: `title`, `description`, `category`, `status`, `priority`,
 `dueDate`, optional `assignedTo`, and server-managed attachment metadata.
 Normal task create/update payloads cannot set attachments. Allowed statuses are `pending`,
 `in-progress`, and `completed`; priorities are `low`, `medium`, and `high`.
 `dueDate` is an optional `YYYY-MM-DD` value.
+
+Task cards offer **Summarize with AI**. The protected backend route reads task
+details from the database, checks normal task ownership, and proxies only those
+fields to OpenAI. Configure `OPENAI_API_KEY` in `pulseworks-backend/.env`; the
+key is never sent to the browser. The in-memory per-user limit is 10 summaries
+per minute per backend process.
 
 ```powershell
 Invoke-RestMethod -Method Post `

@@ -9,12 +9,16 @@ function unauthorized(res) {
   })
 }
 
-export async function requireAuth(req, res, next) {
-  const cookie = req.headers.cookie
+export function getAuthTokenFromCookie(cookieHeader) {
+  return cookieHeader
     ?.split(';')
     .map((part) => part.trim())
     .find((part) => part.startsWith(`${authCookieName()}=`))
-  const token = cookie?.slice(authCookieName().length + 1)
+    ?.slice(authCookieName().length + 1)
+}
+
+export async function requireAuth(req, res, next) {
+  const token = getAuthTokenFromCookie(req.headers.cookie)
 
   if (!token) return unauthorized(res)
 

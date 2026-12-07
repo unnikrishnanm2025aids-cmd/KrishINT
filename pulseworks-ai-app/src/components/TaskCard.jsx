@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import Icon from './Icon.jsx'
 import './TaskCard.css'
 
@@ -14,10 +15,26 @@ function TaskCard({
   onStatusChange,
   onDelete,
   onAttachmentDelete,
+  onSummarize,
   disabled = false,
 }) {
+  const [summary, setSummary] = useState('')
+  const [summaryError, setSummaryError] = useState('')
+  const [isSummarizing, setIsSummarizing] = useState(false)
   const isComplete = task.status === 'Completed'
   const attachments = task.attachments || []
+
+  const handleSummarize = async () => {
+    setIsSummarizing(true)
+    setSummaryError('')
+    try {
+      setSummary(await onSummarize(task.id))
+    } catch (error) {
+      setSummaryError(error.message || 'The task could not be summarized.')
+    } finally {
+      setIsSummarizing(false)
+    }
+  }
 
   return (
     <article className={`task-card${isComplete ? ' task-card-completed' : ''}`}>
@@ -38,6 +55,18 @@ function TaskCard({
           </span>
         </div>
         <p className="task-description">{task.description}</p>
+        <div className="task-ai-summary">
+          <button
+            type="button"
+            className="task-summary-button"
+            onClick={handleSummarize}
+            disabled={disabled || isSummarizing}
+          >
+            {isSummarizing ? 'Summarizing…' : summary ? 'Refresh AI summary' : 'Summarize with AI'}
+          </button>
+          {summary && <p className="task-summary-text" aria-live="polite">{summary}</p>}
+          {summaryError && <p className="task-summary-error" role="alert">{summaryError}</p>}
+        </div>
         <div className="task-metadata">
           <span className="category-badge">{task.category}</span>
           <span className={`status-badge status-${task.status.toLowerCase().replace(' ', '-')}`}>

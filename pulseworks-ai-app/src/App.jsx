@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import SystemBanner from './components/SystemBanner.jsx'
 import Navbar from './components/Navbar.jsx'
 import Sidebar from './components/Sidebar.jsx'
@@ -6,22 +6,26 @@ import TaskCard from './components/TaskCard.jsx'
 import TaskForm from './components/TaskForm.jsx'
 import Analytics from './components/Analytics.jsx'
 import AuthScreen from './components/AuthScreen.jsx'
+import WorkspaceActivity from './components/WorkspaceActivity.jsx'
 import { getCurrentUser, login, logout, register } from './services/authApi.js'
 import {
   createTask as createTaskRequest,
   deleteTask as deleteTaskRequest,
   deleteTaskAttachment as deleteTaskAttachmentRequest,
   fetchTasks,
+  summarizeTask as summarizeTaskRequest,
   uploadTaskAttachments,
   updateTask as updateTaskRequest,
 } from './services/taskApi.js'
 import './App.css'
+import { useWorkspaceRealtime } from './services/useWorkspaceRealtime.js'
 
 const pageCopy = {
   Dashboard: ['Good morning, Alex', 'Here’s what’s happening across your workspace today.'],
   Tasks: ['All tasks', 'Keep your team’s work moving forward.'],
   'Completed tasks': ['Completed tasks', 'A look at the work your team has finished.'],
   Analytics: ['Workspace analytics', 'A live snapshot of activity from your connected data source.'],
+  'Activity & chat': ['Activity & chat', 'Follow task updates and talk with your workspace in real time.'],
   Settings: ['Workspace settings', 'Manage your workspace preferences.'],
 }
 
@@ -46,6 +50,8 @@ function App() {
   const [showTaskForm, setShowTaskForm] = useState(false)
   const [showSidebar, setShowSidebar] = useState(false)
   const [toast, setToast] = useState('')
+  const handleSessionExpired = useCallback(() => setUser(null), [])
+  const workspaceRealtime = useWorkspaceRealtime(user, handleSessionExpired)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -199,6 +205,15 @@ function App() {
     }
   }
 
+  const summarizeTask = async (taskId) => {
+    try {
+      return await summarizeTaskRequest(taskId)
+    } catch (error) {
+      if (error.status === 401) setUser(null)
+      throw error
+    }
+  }
+
   const [pageTitle, description] = pageCopy[activePage]
   const title = activePage === 'Dashboard'
     ? `Good morning, ${user?.name.split(/\s+/)[0] || 'there'}`
@@ -224,6 +239,10 @@ function App() {
       <Navbar
         user={user}
         onLogout={handleLogout}
+        activityItems={workspaceRealtime.activities}
+        unreadCount={workspaceRealtime.unreadCount}
+        onNotificationsOpen={() => workspaceRealtime.markActivityRead()}
+        onOpenActivities={() => setActivePage('Activity & chat')}
         search={search}
         onSearchChange={setSearch}
         onMenuClick={() => setShowSidebar((visible) => !visible)}
@@ -311,7 +330,19 @@ function App() {
           {toast && <p className="toast-message" role="status">{toast}</p>}
           {taskError && <p className="toast-message" role="alert">{taskError}</p>}
 
-          {activePage === 'Settings' ? (
+          {activePage === 'Activity & chat' ? (
+            <WorkspaceActivity
+              user={user}
+              activities={workspaceRealtime.activities}
+              messages={workspaceRealtime.messages}
+              loading={workspaceRealtime.loading}
+              loadError={workspaceRealtime.loadError}
+              connectionStatus={workspaceRealtime.connectionStatus}
+              connectionError={workspaceRealtime.connectionError}
+              onSendMessage={workspaceRealtime.sendMessage}
+              onRetry={workspaceRealtime.retry}
+            />
+          ) : activePage === 'Settings' ? (
             <section className="settings-card">
               <div>
                 <h2>Workspace preferences</h2>
@@ -379,6 +410,7 @@ function App() {
                       onStatusChange={updateTaskStatus}
                       onDelete={deleteTask}
                       onAttachmentDelete={deleteTaskAttachment}
+                      onSummarize={summarizeTask}
                       disabled={actionTaskId !== null}
                     />
                   ))}

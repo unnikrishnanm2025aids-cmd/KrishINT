@@ -24,10 +24,19 @@ const mocks = vi.hoisted(() => ({
     findByIdAndUpdate: vi.fn(),
     findByIdAndDelete: vi.fn(),
   },
+  Activity: {
+    create: vi.fn(),
+    find: vi.fn(),
+  },
+  ChatMessage: {
+    find: vi.fn(),
+  },
 }))
 
 vi.mock('../src/models/Task.js', () => ({ default: mocks.Task }))
 vi.mock('../src/models/User.js', () => ({ default: mocks.User }))
+vi.mock('../src/models/Activity.js', () => ({ default: mocks.Activity }))
+vi.mock('../src/models/ChatMessage.js', () => ({ default: mocks.ChatMessage }))
 
 import { createApp } from '../src/app.js'
 
@@ -112,6 +121,27 @@ beforeEach(() => {
   mocks.Task.findOneAndDelete.mockResolvedValue(task())
   mocks.Task.findByIdAndUpdate.mockResolvedValue(task({ status: 'completed' }))
   mocks.Task.findByIdAndDelete.mockResolvedValue(task())
+  mocks.Activity.create.mockImplementation(async (values) => ({
+    _id: id,
+    createdAt: new Date('2026-11-30T00:00:00.000Z'),
+    ...values,
+  }))
+  mocks.Activity.find.mockReturnValue(queryResult([{
+    _id: id,
+    actorId: memberId,
+    actorName: 'Alex Morgan',
+    taskId: id,
+    taskTitle: 'Write API tests',
+    action: 'created',
+    createdAt: new Date('2026-11-30T00:00:00.000Z'),
+  }]))
+  mocks.ChatMessage.find.mockReturnValue(queryResult([{
+    _id: id,
+    senderId: memberId,
+    senderName: 'Alex Morgan',
+    text: 'Ready to ship?',
+    createdAt: new Date('2026-11-30T00:00:00.000Z'),
+  }]))
   mocks.User.create.mockImplementation(async (values) => user(values))
   mocks.User.find.mockReturnValue(queryResult([user()]))
   mocks.User.countDocuments.mockResolvedValue(1)
@@ -279,6 +309,12 @@ describe('task CRUD', () => {
       title: 'Member-owned task',
       createdBy: memberId,
     }))
+    expect(mocks.Activity.create).toHaveBeenCalledWith(expect.objectContaining({
+      ownerId: memberId,
+      actorId: memberId,
+      action: 'created',
+      taskTitle: 'Member-owned task',
+    }))
 
     await memberRequest('put', `/api/tasks/${id}`)
       .send({ status: 'completed' })
@@ -288,6 +324,32 @@ describe('task CRUD', () => {
       { status: 'completed' },
       expect.any(Object),
     )
+  })
+
+  describe('authenticated workspace activity and chat history', () => {
+    it('requires authentication and scopes member activity to their own tasks', async () => {
+      await request(app).get('/api/workspace/activity').expect(401)
+
+      const response = await memberRequest('get', '/api/workspace/activity').expect(200)
+      expect(mocks.Activity.find).toHaveBeenCalledWith({ ownerId: memberId })
+      expect(response.body.data).toMatchObject([{
+        id,
+        actorId: memberId,
+        taskTitle: 'Write API tests',
+        action: 'created',
+      }])
+    })
+
+    it('returns recent workspace chat messages to authenticated members', async () => {
+      const response = await memberRequest('get', '/api/workspace/chat/messages').expect(200)
+      expect(mocks.ChatMessage.find).toHaveBeenCalledWith({})
+      expect(response.body.data).toMatchObject([{
+        id,
+        senderId: memberId,
+        senderName: 'Alex Morgan',
+        text: 'Ready to ship?',
+      }])
+    })
   })
 
   it('retrieves, updates, and deletes tasks', async () => {

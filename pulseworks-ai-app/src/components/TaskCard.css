@@ -117,6 +117,41 @@
   text-overflow: ellipsis;
 }
 
+.task-ai-summary {
+  margin: -4px 0 11px;
+}
+
+.task-summary-button {
+  padding: 0;
+  color: #6e60d8;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.task-summary-button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.task-summary-text,
+.task-summary-error {
+  margin: 6px 0 0;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.task-summary-text {
+  color: #77768b;
+}
+
+.task-summary-error {
+  color: #bd5252;
+}
+
 .task-metadata {
   display: flex;
   align-items: center;

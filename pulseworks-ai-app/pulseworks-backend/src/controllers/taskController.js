@@ -4,6 +4,8 @@ import {
   deleteUploadedAttachments,
   uploadTaskAttachment,
 } from '../services/taskAttachmentService.js'
+import { createTaskSummary } from '../services/taskSummaryService.js'
+import { recordTaskActivity } from '../services/activityService.js'
 
 function controllerError(message, status, code) {
   const error = new Error(message)
@@ -55,6 +57,7 @@ export async function createTask(req, res) {
   if (values.dueDate) values.dueDate = new Date(`${values.dueDate}T00:00:00.000Z`)
   values.createdBy = req.user.id
   const task = await Task.create(values)
+  await recordTaskActivity(req, task, 'created')
   res.status(201).json({ success: true, data: publicTask(task) })
 }
 
@@ -85,6 +88,19 @@ export async function getTask(req, res) {
   return res.json({ success: true, data: publicTask(task) })
 }
 
+export async function summarizeTask(req, res) {
+  const task = await Task.findOne(
+    taskAccessFilter(req.user, { _id: req.validated.params.id }),
+  ).select('title description category status priority dueDate')
+
+  if (!task) {
+    return res.status(404).json({ success: false, message: 'Task not found.', errors: [] })
+  }
+
+  const summary = await createTaskSummary(task)
+  return res.json({ success: true, data: { summary } })
+}
+
 export async function updateTask(req, res) {
   const values = { ...req.validated.body }
   if (values.dueDate) values.dueDate = new Date(`${values.dueDate}T00:00:00.000Z`)
@@ -96,13 +112,14 @@ export async function updateTask(req, res) {
   if (!task) {
     return res.status(404).json({ success: false, message: 'Task not found.', errors: [] })
   }
+  await recordTaskActivity(req, task, 'updated')
   return res.json({ success: true, data: publicTask(task) })
 }
 
 export async function deleteTask(req, res) {
   const task = await Task.findOne(
     taskAccessFilter(req.user, { _id: req.validated.params.id }),
-  ).select('attachments')
+  ).select('title createdBy attachments')
   if (!task) {
     return res.status(404).json({ success: false, message: 'Task not found.', errors: [] })
   }
@@ -117,6 +134,7 @@ export async function deleteTask(req, res) {
   if (!deletedTask) {
     return res.status(404).json({ success: false, message: 'Task not found.', errors: [] })
   }
+  await recordTaskActivity(req, deletedTask, 'deleted')
   return res.json({ success: true, data: { id: String(deletedTask._id ?? deletedTask.id) } })
 }
 

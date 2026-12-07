@@ -7,10 +7,12 @@ import {
   updateTask,
   uploadTaskAttachments,
   deleteTaskAttachmentById,
+  summarizeTask,
 } from '../controllers/taskController.js'
 import { validateRequest } from '../middleware/validateRequest.js'
 import { uploadTaskAttachmentFiles } from '../middleware/taskAttachmentUpload.js'
 import { requireAuth } from '../middleware/authenticate.js'
+import { taskSummaryRateLimit } from '../middleware/taskSummaryRateLimit.js'
 import {
   createTaskSchema,
   taskIdParamsSchema,
@@ -31,6 +33,13 @@ router.route('/:id')
   .get(validateRequest({ params: taskIdParamsSchema }), getTask)
   .put(validateRequest({ params: taskIdParamsSchema, body: updateTaskSchema }), updateTask)
   .delete(validateRequest({ params: taskIdParamsSchema }), deleteTask)
+
+router.post(
+  '/:id/summary',
+  validateRequest({ params: taskIdParamsSchema }),
+  taskSummaryRateLimit,
+  summarizeTask,
+)
 
 router.post(
   '/:id/attachments',

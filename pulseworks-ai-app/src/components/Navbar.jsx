@@ -2,7 +2,24 @@ import { useState } from 'react'
 import Icon from './Icon.jsx'
 import './Navbar.css'
 
-function Navbar({ search, onSearchChange, onMenuClick, onHomeClick, user, onLogout }) {
+const actionLabels = {
+  created: 'created',
+  updated: 'updated',
+  deleted: 'deleted',
+}
+
+function Navbar({
+  search,
+  onSearchChange,
+  onMenuClick,
+  onHomeClick,
+  user,
+  onLogout,
+  activityItems = [],
+  unreadCount = 0,
+  onNotificationsOpen,
+  onOpenActivities,
+}) {
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const initials = user.name
@@ -37,17 +54,42 @@ function Navbar({ search, onSearchChange, onMenuClick, onHomeClick, user, onLogo
           <button
             type="button"
             className="icon-button notification-button"
-            aria-label="Notifications"
+            aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : 'Notifications'}
             aria-expanded={notificationsOpen}
-            onClick={() => setNotificationsOpen((open) => !open)}
+            onClick={() => {
+              const opening = !notificationsOpen
+              setNotificationsOpen(opening)
+              if (opening) onNotificationsOpen?.()
+            }}
           >
             <Icon name="bell" size={19} />
-            <span className="notification-dot" />
+            {unreadCount > 0 && <span className="notification-dot" />}
           </button>
           {notificationsOpen && (
-            <div className="notification-popover" role="status">
-              <strong>You’re all caught up</strong>
-              <p>New task updates will appear here.</p>
+            <div className="notification-popover">
+              <strong>Workspace notifications</strong>
+              {activityItems.length ? (
+                <ul className="notification-list">
+                  {activityItems.slice(0, 4).map((activity) => (
+                    <li key={activity.id}>
+                      <span><b>{activity.actorName}</b> {actionLabels[activity.action]} <b>{activity.taskTitle}</b></span>
+                      <small>{new Date(activity.createdAt).toLocaleString()}</small>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>You’re all caught up. New task updates will appear here.</p>
+              )}
+              <button
+                type="button"
+                className="notification-open-button"
+                onClick={() => {
+                  setNotificationsOpen(false)
+                  onOpenActivities?.()
+                }}
+              >
+                Open activity &amp; chat
+              </button>
             </div>
           )}
         </div>

@@ -4,6 +4,7 @@ import './Sidebar.css'
 const navigation = [
   { label: 'Dashboard', icon: 'grid' },
   { label: 'Tasks', icon: 'tasks' },
+  { label: 'Activity & chat', icon: 'message' },
   { label: 'Analytics', icon: 'chart' },
 ]
 

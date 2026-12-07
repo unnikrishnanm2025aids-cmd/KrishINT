@@ -4,6 +4,7 @@ import helmet from 'helmet'
 import taskRoutes from './routes/taskRoutes.js'
 import userRoutes from './routes/userRoutes.js'
 import authRoutes from './routes/authRoutes.js'
+import workspaceRoutes from './routes/workspaceRoutes.js'
 import { errorHandler } from './middleware/errorHandler.js'
 import { notFound } from './middleware/notFound.js'
 
@@ -60,6 +61,7 @@ export function createApp() {
   app.use('/api/auth', authRoutes)
   app.use('/api/tasks', taskRoutes)
   app.use('/api/users', userRoutes)
+  app.use('/api/workspace', workspaceRoutes)
   app.use(notFound)
   app.use(errorHandler)
 
