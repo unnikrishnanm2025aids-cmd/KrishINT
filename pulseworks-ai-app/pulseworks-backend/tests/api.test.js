@@ -245,6 +245,33 @@ describe('task CRUD', () => {
     })
   })
 
+  it('broadcasts newly created tasks to the authenticated owner and administrators', async () => {
+    const room = {
+      to: vi.fn(() => room),
+      emit: vi.fn(),
+    }
+    const io = { to: vi.fn(() => room) }
+    app.set('io', io)
+
+    try {
+      const response = await memberRequest('post', '/api/tasks')
+        .send({ title: 'Live task' })
+        .expect(201)
+
+      expect(io.to).toHaveBeenCalledWith(`user:${memberId}`)
+      expect(room.to).toHaveBeenCalledWith('admins')
+      expect(room.emit).toHaveBeenCalledWith('task:created', expect.objectContaining({
+        id,
+        title: 'Live task',
+        status: 'pending',
+        attachments: [],
+      }))
+      expect(response.body.data.id).toBe(id)
+    } finally {
+      app.set('io', undefined)
+    }
+  })
+
   it('rejects invalid and unexpected task fields and NoSQL operator keys', async () => {
     await authorized('post', '/api/tasks').send({
       title: '',

@@ -51,7 +51,17 @@ function App() {
   const [showSidebar, setShowSidebar] = useState(false)
   const [toast, setToast] = useState('')
   const handleSessionExpired = useCallback(() => setUser(null), [])
-  const workspaceRealtime = useWorkspaceRealtime(user, handleSessionExpired)
+  const handleRealtimeTaskCreated = useCallback((task) => {
+    setTasks((currentTasks) => [
+      task,
+      ...currentTasks.filter((currentTask) => currentTask.id !== task.id),
+    ])
+  }, [])
+  const workspaceRealtime = useWorkspaceRealtime(
+    user,
+    handleSessionExpired,
+    handleRealtimeTaskCreated,
+  )
 
   useEffect(() => {
     const controller = new AbortController()
@@ -135,7 +145,7 @@ function App() {
       if (error.status === 401) setUser(null)
       throw error
     }
-    setTasks((currentTasks) => [savedTask, ...currentTasks])
+    handleRealtimeTaskCreated(savedTask)
     setTaskError('')
     let attachmentError = ''
     if (files.length) {

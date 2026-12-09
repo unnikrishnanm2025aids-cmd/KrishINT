@@ -14,7 +14,7 @@ const categories = new Set(['Product', 'Design', 'Engineering', 'Marketing', 'Op
 const priorities = new Set(['low', 'medium', 'high'])
 const attachmentFormats = new Set(['jpg', 'png', 'webp'])
 
-function mapTask(task) {
+export function mapTask(task) {
   if (
     !task ||
     typeof task.id !== 'string' ||

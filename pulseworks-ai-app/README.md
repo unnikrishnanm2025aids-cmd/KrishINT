@@ -21,7 +21,7 @@ pulseworks-backend/
 ```
 
 The frontend uses React, Vite, and Zod. The backend uses Express 5, Mongoose,
-Helmet, CORS, dotenv, Zod, Vitest, and Supertest.
+Helmet, CORS, dotenv, Zod, Vitest, Jest, and Supertest.
 
 ## Requirements and setup
 
@@ -149,6 +149,11 @@ List filters accept `status`, `priority`, and `category`; pagination uses
 `page` and `limit` (maximum 100). Sort fields are `createdAt`, `dueDate`,
 `title`, `status`, and `priority`, with `order=asc|desc`.
 
+Task creation is also broadcast over the authenticated Socket.IO event
+`task:created` to the task owner's user room and the administrator room. The
+event includes the public task record, so other open tabs update their task
+lists immediately without a manual refresh.
+
 ### Task attachments
 
 | Method | Path | Purpose |
@@ -246,6 +251,7 @@ database:
 ```powershell
 Set-Location .\pulseworks-backend
 npm test
+npm run test:jest
 ```
 
 Frontend checks:

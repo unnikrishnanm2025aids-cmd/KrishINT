@@ -58,7 +58,12 @@ export async function createTask(req, res) {
   values.createdBy = req.user.id
   const task = await Task.create(values)
   await recordTaskActivity(req, task, 'created')
-  res.status(201).json({ success: true, data: publicTask(task) })
+  const data = publicTask(task)
+  const io = req.app.get('io')
+  if (io) {
+    io.to(`user:${req.user.id}`).to('admins').emit('task:created', data)
+  }
+  res.status(201).json({ success: true, data })
 }
 
 export async function listTasks(req, res) {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { io } from 'socket.io-client'
+import { mapTask } from './taskApi.js'
 import {
   fetchChatMessages,
   fetchWorkspaceActivity,
@@ -16,7 +17,7 @@ function mergeById(current, incoming) {
   ).slice(0, 50)
 }
 
-export function useWorkspaceRealtime(user, onUnauthorized) {
+export function useWorkspaceRealtime(user, onUnauthorized, onTaskCreated) {
   const userId = user?.id
   const socketRef = useRef(null)
   const [workspaceState, setWorkspaceState] = useState({
@@ -138,6 +139,13 @@ export function useWorkspaceRealtime(user, onUnauthorized) {
         updateWorkspace((current) => ({ ...current, loadError: error.message }))
       }
     })
+    socket.on('task:created', (record) => {
+      try {
+        if (active) onTaskCreated(mapTask(record))
+      } catch (error) {
+        updateWorkspace((current) => ({ ...current, loadError: error.message }))
+      }
+    })
 
     return () => {
       active = false
@@ -145,7 +153,7 @@ export function useWorkspaceRealtime(user, onUnauthorized) {
       socket.disconnect()
       if (socketRef.current === socket) socketRef.current = null
     }
-  }, [onUnauthorized, reloadCount, updateWorkspace, userId])
+  }, [onTaskCreated, onUnauthorized, reloadCount, updateWorkspace, userId])
 
   const sendMessage = useCallback((text) => new Promise((resolve, reject) => {
     const socket = socketRef.current
