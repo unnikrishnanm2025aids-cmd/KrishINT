@@ -11,13 +11,28 @@ import { notFound } from './middleware/notFound.js'
 const defaultOrigins = ['http://localhost:5173', 'http://localhost:5174']
 
 export function getAllowedOrigins(value = process.env.FRONTEND_ORIGINS) {
-  const origins = (value || defaultOrigins.join(','))
+  const production = process.env.NODE_ENV === 'production'
+  const configuredOrigins = value ?? (production ? '' : defaultOrigins.join(','))
+  const origins = configuredOrigins
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean)
 
   if (origins.includes('*')) {
     throw new Error('FRONTEND_ORIGINS must contain explicit origins, not a wildcard.')
+  }
+  if (production && origins.length === 0) {
+    throw new Error('FRONTEND_ORIGINS must be configured in production.')
+  }
+  if (production && origins.some((origin) => {
+    try {
+      const url = new URL(origin)
+      return url.protocol !== 'https:' || url.origin !== origin
+    } catch {
+      return true
+    }
+  })) {
+    throw new Error('FRONTEND_ORIGINS must contain valid HTTPS origins in production.')
   }
 
   return origins
@@ -29,6 +44,9 @@ export function createApp() {
 
   app.disable('x-powered-by')
   app.use(helmet({
+    strictTransportSecurity: process.env.NODE_ENV === 'production'
+      ? { maxAge: 31_536_000, includeSubDomains: true }
+      : false,
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'none'"],

@@ -17,12 +17,13 @@ export async function startServer() {
   io = attachSocketServer(server, getAllowedOrigins())
   app.set('io', io)
   const port = Number(process.env.PORT || 8000)
+  const host = process.env.HOST || '0.0.0.0'
 
   try {
     server = await new Promise((resolve, reject) => {
       const listener = server
       listener.once('error', reject)
-      listener.listen(port, () => resolve(listener))
+      listener.listen(port, host, () => resolve(listener))
     })
   } catch {
     io.close()

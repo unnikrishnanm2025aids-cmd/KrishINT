@@ -25,8 +25,8 @@ Helmet, CORS, dotenv, Zod, Vitest, Jest, and Supertest.
 
 ## Requirements and setup
 
-Use Node.js 20 or later and run a local MongoDB instance, or provide a MongoDB
-Atlas connection string.
+Use Node.js 20.19 or later and run a local MongoDB instance, or provide a
+MongoDB Atlas connection string.
 
 ### Backend (PowerShell)
 
@@ -76,6 +76,46 @@ configured external JSON API.
 
 Both `.env` files are ignored by Git. Vite embeds `VITE_` variables in frontend
 code, so never put credentials or API secrets in them.
+
+## Production deployment
+
+The GitHub repository keeps this project in `pulseworks-ai-main-3/`.
+
+### MongoDB Atlas
+
+Create an Atlas M0 cluster and a database user. Add the Render service's
+outbound IP addresses to the Atlas IP access list; do not allow access from
+`0.0.0.0/0`. Use Atlas's `mongodb+srv://` connection string as the Render
+`MONGODB_URI` secret. Keep the connection string out of Git and Vercel.
+
+### Render API
+
+Create a Render Blueprint from the repository's `main` branch and set the
+Blueprint Path to `pulseworks-ai-main-3/render.yaml`. The Blueprint configures
+the backend root directory, Node start/build commands, health check, production
+mode, generated JWT/bootstrap secrets, and HTTPS-only CORS validation.
+
+Set `MONGODB_URI` from Atlas and `FRONTEND_ORIGINS` to the exact Vercel
+production origin (for example `https://your-project.vercel.app`, with no path
+or trailing slash). Add any custom frontend domains as comma-separated HTTPS
+origins. Cloudinary and OpenAI credentials are optional and only needed for
+their related features.
+
+Render provides managed TLS and redirects HTTP requests to HTTPS. The backend
+also sends HSTS in production and rejects missing, wildcard, or non-HTTPS
+frontend-origin configuration.
+
+### Vercel frontend
+
+Import the same repository and set **Root Directory** to
+`pulseworks-ai-main-3`. Vercel uses `vercel.json` to build the Vite app, serve
+client-side routes, and set HSTS/security headers. Vercel provides managed
+HTTPS and redirects HTTP to HTTPS.
+
+Set `VITE_API_BASE_URL` to the deployed Render API URL ending in `/api`, such
+as `https://your-api.onrender.com/api`, then redeploy. Production builds reject
+missing or non-HTTPS API URLs. After both services are deployed, ensure the
+Render `FRONTEND_ORIGINS` value exactly matches the Vercel production origin.
 
 ## API
 
